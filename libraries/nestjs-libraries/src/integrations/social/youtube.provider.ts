@@ -483,6 +483,57 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
     ];
   }
 
+  async comment(
+    id: string,
+    postId: string,
+    lastCommentId: string | undefined,
+    accessToken: string,
+    postDetails: PostDetails[]
+  ): Promise<PostResponse[]> {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const youtubeClient = youtube(client);
+
+    const results: PostResponse[] = [];
+
+    // Each subsequent post in the thread becomes a top-level comment on the
+    // video. The YouTube Data API only supports adding a comment (the common
+    // "first comment" use case) and intentionally exposes no pin endpoint, so
+    // pinning must still be done manually in YouTube Studio.
+    for (const commentPost of postDetails) {
+      const response: GaxiosResponse<youtube_v3.Schema$CommentThread> =
+        await this.runInConcurrent(
+          async () =>
+            youtubeClient.commentThreads.insert({
+              part: ['snippet'],
+              requestBody: {
+                snippet: {
+                  videoId: postId,
+                  topLevelComment: {
+                    snippet: {
+                      textOriginal: commentPost.message,
+                    },
+                  },
+                },
+              },
+            }),
+          true
+        );
+
+      const commentId =
+        response?.data?.snippet?.topLevelComment?.id || response?.data?.id!;
+
+      results.push({
+        id: commentPost.id,
+        postId: commentId,
+        releaseURL: `https://www.youtube.com/watch?v=${postId}&lc=${commentId}`,
+        status: 'success',
+      });
+    }
+
+    return results;
+  }
+
   async analytics(
     id: string,
     accessToken: string,
