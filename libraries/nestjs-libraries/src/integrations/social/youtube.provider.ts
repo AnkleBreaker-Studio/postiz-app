@@ -434,7 +434,7 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       async () =>
         youtubeClient.videos.insert({
           part: ['id', 'snippet', 'status'],
-          notifySubscribers: true,
+          notifySubscribers: settings.notifySubscribers !== 'no',
           requestBody: {
             snippet: {
               title: settings.title,
@@ -447,6 +447,9 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
               privacyStatus: settings.type,
               selfDeclaredMadeForKids:
                 settings.selfDeclaredMadeForKids === 'yes',
+              ...(settings.license ? { license: settings.license } : {}),
+              embeddable: settings.embeddable !== 'no',
+              publicStatsViewable: settings.publicStatsViewable !== 'no',
             },
           },
           media: {
@@ -473,6 +476,23 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       );
     }
 
+    if (settings?.playlist) {
+      await this.runInConcurrent(async () =>
+        youtubeClient.playlistItems.insert({
+          part: ['snippet'],
+          requestBody: {
+            snippet: {
+              playlistId: settings.playlist,
+              resourceId: {
+                kind: 'youtube#video',
+                videoId: all?.data?.id!,
+              },
+            },
+          },
+        })
+      );
+    }
+
     return [
       {
         id: firstPost.id,
@@ -481,6 +501,27 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
         status: 'success',
       },
     ];
+  }
+
+  // Custom provider function (called via POST /integrations/function) that powers
+  // the "Add to Playlist" dropdown in the YouTube composer settings.
+  async listPlaylists(accessToken: string) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const youtubeClient = youtube(client);
+
+    const response = await this.runInConcurrent(async () =>
+      youtubeClient.playlists.list({
+        part: ['snippet'],
+        mine: true,
+        maxResults: 50,
+      })
+    );
+
+    return (response?.data?.items || []).map((p) => ({
+      id: p.id!,
+      name: p.snippet?.title || 'Untitled playlist',
+    }));
   }
 
   async comment(

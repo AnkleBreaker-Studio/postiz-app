@@ -12,6 +12,7 @@ import { MediumTags } from '@gitroom/frontend/components/new-launch/providers/me
 import { MediaComponent } from '@gitroom/frontend/components/media/media.component';
 import { Select } from '@gitroom/react/form/select';
 import { YoutubePreview } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.preview';
+import { YoutubePlaylistSelect } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.playlist.select';
 const type = [
   {
     label: 'Public',
@@ -35,6 +36,28 @@ const madeForKids = [
   {
     label: 'Yes',
     value: 'yes',
+  },
+];
+
+const yesNo = [
+  {
+    label: 'Yes',
+    value: 'yes',
+  },
+  {
+    label: 'No',
+    value: 'no',
+  },
+];
+
+const license = [
+  {
+    label: 'Standard YouTube License',
+    value: 'youtube',
+  },
+  {
+    label: 'Creative Commons',
+    value: 'creativeCommon',
   },
 ];
 const YoutubeSettings: FC = () => {
@@ -66,6 +89,44 @@ const YoutubeSettings: FC = () => {
           </option>
         ))}
       </Select>
+      <Select label="License" {...register('license', { value: 'youtube' })}>
+        {license.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Notify subscribers"
+        {...register('notifySubscribers', { value: 'yes' })}
+      >
+        {yesNo.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Embeddable"
+        {...register('embeddable', { value: 'yes' })}
+      >
+        {yesNo.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Show public stats on watch page"
+        {...register('publicStatsViewable', { value: 'yes' })}
+      >
+        {yesNo.map((t) => (
+          <option key={t.value} value={t.value}>
+            {t.label}
+          </option>
+        ))}
+      </Select>
+      <YoutubePlaylistSelect {...register('playlist')} />
       <MediumTags label="Tags" {...register('tags')} />
       <div className="mt-[20px]">
         <MediaComponent

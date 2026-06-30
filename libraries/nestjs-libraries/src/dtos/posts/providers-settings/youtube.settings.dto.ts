@@ -89,4 +89,29 @@ export class YoutubeSettingsDto {
   @IsYoutubeTagsLength()
   @Type(() => YoutubeTagsSettings)
   tags: YoutubeTagsSettings[];
+
+  // Whether YouTube notifies subscribers on publish (default yes).
+  @IsIn(['yes', 'no'])
+  @IsOptional()
+  notifySubscribers?: 'yes' | 'no';
+
+  // Standard YouTube license vs Creative Commons.
+  @IsIn(['youtube', 'creativeCommon'])
+  @IsOptional()
+  license?: 'youtube' | 'creativeCommon';
+
+  // Allow the video to be embedded on other sites (default yes).
+  @IsIn(['yes', 'no'])
+  @IsOptional()
+  embeddable?: 'yes' | 'no';
+
+  // Show like/view counts on the watch page (default yes).
+  @IsIn(['yes', 'no'])
+  @IsOptional()
+  publicStatsViewable?: 'yes' | 'no';
+
+  // Optional: add the uploaded video to one of the channel's playlists.
+  @IsString()
+  @IsOptional()
+  playlist?: string;
 }
