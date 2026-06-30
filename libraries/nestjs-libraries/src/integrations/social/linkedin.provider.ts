@@ -575,7 +575,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     accessToken: string,
     personId: string,
     type: 'company' | 'personal'
-  ): Promise<Record<string, string[]>> {
+  ): Promise<Record<string, Array<{ id: string; altText?: string }>>> {
     const mediaUploads = await Promise.all(
       postDetails.flatMap(
         (post) =>
@@ -605,6 +605,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
             return {
               id: uploadedMediaId,
               postId: post.id,
+              altText: media.alt || undefined,
             };
           }) || []
       )
@@ -614,9 +615,9 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       if (!upload?.id) return acc;
 
       acc[upload.postId] = acc[upload.postId] || [];
-      acc[upload.postId].push(upload.id);
+      acc[upload.postId].push({ id: upload.id, altText: upload.altText });
       return acc;
-    }, {} as Record<string, string[]>);
+    }, {} as Record<string, Array<{ id: string; altText?: string }>>);
   }
 
   private async prepareMediaBuffer(mediaUrl: string): Promise<Buffer> {
@@ -633,17 +634,25 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       .toBuffer();
   }
 
-  private buildPostContent(isPdf: boolean, mediaIds: string[], pdfTitle?: string) {
-    if (mediaIds.length === 0) {
+  private buildPostContent(
+    isPdf: boolean,
+    media: Array<{ id: string; altText?: string }>,
+    pdfTitle?: string
+  ) {
+    if (media.length === 0) {
       return {};
     }
 
-    if (mediaIds.length === 1) {
+    if (media.length === 1) {
       return {
         content: {
           media: {
             ...(isPdf ? { title: pdfTitle || 'slides' } : {}),
-            id: mediaIds[0],
+            id: media[0].id,
+            // altText is only valid on images, not documents (PDF carousels).
+            ...(!isPdf && media[0].altText
+              ? { altText: media[0].altText }
+              : {}),
           },
         },
       };
@@ -652,7 +661,10 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     return {
       content: {
         multiImage: {
-          images: mediaIds.map((id) => ({ id })),
+          images: media.map((m) => ({
+            id: m.id,
+            ...(m.altText ? { altText: m.altText } : {}),
+          })),
         },
       },
     };
@@ -662,7 +674,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     id: string,
     type: 'company' | 'personal',
     message: string,
-    mediaIds: string[],
+    media: Array<{ id: string; altText?: string }>,
     isPdf: boolean,
     pdfTitle?: string
   ) {
@@ -678,7 +690,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
         targetEntities: [] as string[],
         thirdPartyDistributionChannels: [] as string[],
       },
-      ...this.buildPostContent(isPdf, mediaIds, pdfTitle),
+      ...this.buildPostContent(isPdf, media, pdfTitle),
       lifecycleState: 'PUBLISHED',
       isReshareDisabledByAuthor: false,
     };
@@ -688,7 +700,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     id: string,
     accessToken: string,
     firstPost: PostDetails<LinkedinDto>,
-    mediaIds: string[],
+    media: Array<{ id: string; altText?: string }>,
     type: 'company' | 'personal',
     isPdf: boolean
   ): Promise<string> {
@@ -700,7 +712,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       id,
       type,
       firstPost.message,
-      mediaIds,
+      media,
       isPdf,
       pdfTitle
     );
@@ -809,17 +821,17 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       type
     );
 
-    // Get media IDs for the main post
-    const mainPostMediaIds = (
-      uploadedMedia[processedFirstPost.id] || []
-    ).filter(Boolean);
+    // Get uploaded media (id + altText) for the main post
+    const mainPostMedia = (uploadedMedia[processedFirstPost.id] || []).filter(
+      (m) => m?.id
+    );
 
     // Create the main LinkedIn post
     const mainPostId = await this.createMainPost(
       id,
       accessToken,
       processedFirstPost,
-      mainPostMediaIds,
+      mainPostMedia,
       type,
       !!firstPost.settings?.post_as_images_carousel
     );
