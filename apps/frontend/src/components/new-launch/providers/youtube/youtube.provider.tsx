@@ -13,6 +13,8 @@ import { MediaComponent } from '@gitroom/frontend/components/media/media.compone
 import { Select } from '@gitroom/react/form/select';
 import { YoutubePreview } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.preview';
 import { YoutubePlaylistSelect } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.playlist.select';
+import { YoutubeCategorySelect } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.category.select';
+import { YoutubePublishAt } from '@gitroom/frontend/components/new-launch/providers/youtube/youtube.publish.at';
 const type = [
   {
     label: 'Public',
@@ -126,7 +128,9 @@ const YoutubeSettings: FC = () => {
           </option>
         ))}
       </Select>
+      <YoutubeCategorySelect {...register('categoryId')} />
       <YoutubePlaylistSelect {...register('playlist')} />
+      <YoutubePublishAt {...register('publishAt')} />
       <MediumTags label="Tags" {...register('tags')} />
       <div className="mt-[20px]">
         <MediaComponent

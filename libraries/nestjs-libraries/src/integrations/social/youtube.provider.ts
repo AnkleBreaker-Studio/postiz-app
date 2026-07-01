@@ -442,14 +442,20 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
               ...(settings?.tags?.length
                 ? { tags: settings.tags.map((p) => p.label) }
                 : {}),
+              ...(settings.categoryId
+                ? { categoryId: settings.categoryId }
+                : {}),
             },
             status: {
-              privacyStatus: settings.type,
+              // A scheduled publish (publishAt) requires the video to start
+              // private; YouTube flips it public at that time.
+              privacyStatus: settings.publishAt ? 'private' : settings.type,
               selfDeclaredMadeForKids:
                 settings.selfDeclaredMadeForKids === 'yes',
               ...(settings.license ? { license: settings.license } : {}),
               embeddable: settings.embeddable !== 'no',
               publicStatsViewable: settings.publicStatsViewable !== 'no',
+              ...(settings.publishAt ? { publishAt: settings.publishAt } : {}),
             },
           },
           media: {
@@ -522,6 +528,29 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
       id: p.id!,
       name: p.snippet?.title || 'Untitled playlist',
     }));
+  }
+
+  // Custom provider function powering the "Category" dropdown. Only assignable
+  // categories are returned. Region is fixed to US — the assignable category set
+  // is effectively universal.
+  async listCategories(accessToken: string) {
+    const { client, youtube } = clientAndYoutube();
+    client.setCredentials({ access_token: accessToken });
+    const youtubeClient = youtube(client);
+
+    const response = await this.runInConcurrent(async () =>
+      youtubeClient.videoCategories.list({
+        part: ['snippet'],
+        regionCode: 'US',
+      })
+    );
+
+    return (response?.data?.items || [])
+      .filter((c) => c.snippet?.assignable)
+      .map((c) => ({
+        id: c.id!,
+        name: c.snippet?.title || 'Category',
+      }));
   }
 
   async comment(

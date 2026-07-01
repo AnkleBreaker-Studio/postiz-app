@@ -114,4 +114,16 @@ export class YoutubeSettingsDto {
   @IsString()
   @IsOptional()
   playlist?: string;
+
+  // Optional: YouTube video category id (from the assignable categories list).
+  @IsString()
+  @IsOptional()
+  categoryId?: string;
+
+  // Optional: RFC3339 timestamp. When set, the video is uploaded as private and
+  // YouTube flips it public at this time (scheduled publish). Emitted already-ISO
+  // by the frontend datetime component so no server-side timezone conversion.
+  @IsString()
+  @IsOptional()
+  publishAt?: string;
 }
