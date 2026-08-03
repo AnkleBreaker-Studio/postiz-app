@@ -25,13 +25,16 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   name = 'Tiktok';
   isBetweenSteps = false;
   convertToJPEG = true;
+  // Scopes must match exactly what the TikTok app declares in App Review, or
+  // review fails with "Scopes mismatch". Our app is approved for Login Kit
+  // (user.info.basic/profile/stats) + Content Posting API draft upload
+  // (video.upload). We do NOT use direct-post (video.publish) or video reads
+  // (video.list), so they are intentionally excluded.
   scopes = [
-    'video.list',
     'user.info.basic',
-    'video.publish',
-    'video.upload',
     'user.info.profile',
     'user.info.stats',
+    'video.upload',
   ];
   override maxConcurrentJob = 300;
   dto = TikTokDto;
